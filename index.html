@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>アクサガ用アプリ</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f1f5f9; padding: 16px; max-width: 600px; margin: 0 auto; -webkit-tap-highlight-color: transparent; }
+  h1 { text-align: center; color: #38bdf8; font-size: 24px; margin-bottom: 20px; }
+  h2 { font-size: 18px; margin-top: 0; margin-bottom: 12px; }
+  .card { background: #1e293b; border-radius: 16px; padding: 20px; margin-bottom: 16px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); }
+  label { display: block; font-weight: bold; margin-bottom: 8px; color: #94a3b8; }
+  textarea { width: 100%; height: 140px; background: #334155; color: white; border: 2px solid #475569; border-radius: 12px; padding: 12px; font-size: 16px; resize: none; }
+  textarea:focus { border-color: #38bdf8; outline: none; }
+  .input-number { width: 100%; background: #334155; color: white; border: 2px solid #475569; border-radius: 12px; padding: 12px; font-size: 16px; }
+  .input-number:focus { border-color: #38bdf8; outline: none; }
+  
+  button {
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #38bdf8; color: #0f172a; font-weight: bold; border: none;
+    border-radius: 12px; padding: 14px 20px; font-size: 16px;
+    cursor: pointer; min-height: 48px;
+    touch-action: manipulation;
+    -webkit-user-select: none; user-select: none;
+  }
+  button:disabled { background: #475569 !important; color: #94a3b8 !important; cursor: not-allowed; opacity: 0.6; }
+  button.secondary { background: #64748b; color: white; }
+  button.success { background: #4ade80; color: #0f172a; }
+  
+  .btn-block { width: 100%; display: flex; margin-bottom: 8px; }
+  .draw-btn-container { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .draw-single-btn { background: #38bdf8; color: #0f172a; padding: 10px 16px; font-size: 15px; border-radius: 8px; min-width: 65px; }
+  .draw-random-btn { background: #fbbf24; color: #0f172a; padding: 10px 16px; font-size: 15px; border-radius: 8px; font-weight: bold; }
+  .hidden { display: none !important; }
+  .player-tag { display: inline-block; background: #475569; padding: 6px 12px; border-radius: 20px; margin: 4px; font-size: 14px; font-weight: 500; }
+  .player-tag.selectable { cursor: pointer; transition: all 0.15s; }
+  .player-tag.selected { background: #38bdf8; color: #0f172a; transform: scale(1.05); }
+  .group { background: #334155; border-radius: 14px; padding: 16px; margin: 12px 0; border-left: 6px solid #38bdf8; }
+  .score-btn-group { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .score-btn { width: 46px; height: 46px; border-radius: 50%; background: #475569; color: white; font-size: 18px; font-weight: bold; padding: 0; }
+  .score-btn.active { background: #4ade80; color: #0f172a; transform: scale(1.05); }
+  .rank-item { background: #334155; border-radius: 12px; padding: 14px; margin: 8px 0; display: flex; justify-content: space-between; align-items: center; }
+  .top1 { border: 2px solid #fbbf24; background: #1e293b; }
+
+  /* モード選択 */
+  .mode-options { display: flex; gap: 10px; margin-bottom: 20px; }
+  .mode-btn {
+    flex: 1; background: #334155; color: #e2e8f0; border: 2px solid #475569;
+    border-radius: 12px; padding: 14px 8px; font-size: 14px; font-weight: bold;
+    text-align: center; cursor: pointer; transition: all 0.15s;
+  }
+  .mode-btn.active { background: #0ea5e9; border-color: #38bdf8; color: #0f172a; }
+  .mode-btn small { display: block; font-size: 11px; font-weight: normal; margin-top: 4px; opacity: 0.85; }
+</style>
+</head>
+<body>
+  <h1>アクサガ用アプリ</h1>
+  <div id="setup" class="card">
+    <div style="margin-bottom: 18px;">
+      <label>モード選択</label>
+      <div class="mode-options">
+        <button type="button" class="mode-btn active" data-mode="draw" id="modeDraw">
+          🎲 くじ引き＋点数
+          <small>自動でグループ選出</small>
+        </button>
+        <button type="button" class="mode-btn" data-mode="manual" id="modeManual">
+          ✍️ 点数入力のみ
+          <small>手動でグループ作成</small>
+        </button>
+      </div>
+    </div>
+    <div style="margin-bottom: 18px;">
+      <label for="playersInput">プレイヤー名（1行に1人）</label>
+      <textarea id="playersInput" placeholder="プレイヤー名を1行ずつ入力してください"></textarea>
+    </div>
+    <div style="margin-bottom: 24px;">
+      <label for="roundInput">総ラウンド数</label>
+      <input type="number" id="roundInput" class="input-number" value="3" min="1" max="20">
+    </div>
+    <button id="startBtn" class="success btn-block" style="font-size:18px;">スタート！</button>
+    <p id="message" style="color:#f87171; margin-top:10px; font-weight:bold; text-align:center;"></p>
+  </div>
+  <div id="app" class="hidden">
+    <div class="card">
+      <h2>🏆 個人累計点</h2>
+      <div id="ranking"></div>
+    </div>
+    <div class="card">
+      <h2 id="roundTitle">ラウンド 1</h2>
+      <div id="groupsArea"></div>
+      <div id="remainingArea" class="card" style="background:#0f172a; border:2px dashed #475569; padding: 14px; margin-top: 16px;">
+        <div id="remainingText"></div>
+        <div id="drawControls" style="margin-top:12px;">
+          <!-- 通常モード用 -->
+          <div id="drawModeControls">
+            <div style="font-size:14px; color:#94a3b8; margin-bottom:6px;">人数を指定、またはおまかせで選出：</div>
+            <div id="drawButtonsArea" class="draw-btn-container"></div>
+          </div>
+          <!-- 手動モード用 -->
+          <div id="manualModeControls" class="hidden">
+            <div style="font-size:14px; color:#94a3b8; margin-bottom:8px;">プレイヤーをタップして選択 → グループ作成</div>
+            <div id="selectedInfo" style="margin-bottom:10px; font-size:14px; color:#94a3b8;">選択中: 0人</div>
+            <button id="createGroupBtn" class="success" style="width:100%;" disabled>選択した人でグループ作成</button>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:20px;">
+        <button id="nextBtn" class="success btn-block hidden">次のラウンドへ</button>
+        <button id="addBtn" class="secondary btn-block hidden">＋ ラウンド追加</button>
+        <div style="margin-top: 12px; text-align: center;">
+          <button id="regenBtn" class="secondary" style="font-size:14px; padding:10px 16px; width: 100%;">このラウンドをやり直す</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+var state = {
+  players: [],
+  currentRound: 1,
+  maxRound: 3,
+  data: {},
+  mode: 'draw',          // 'draw' or 'manual'
+  selected: []           // 手動モード用 選択中プレイヤー
+};
+
+function $(id) {
+  return document.getElementById(id);
+}
+
+function shuffle(array) {
+  var arr = array.slice();
+  for (var i = arr.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var temp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = temp;
+  }
+  return arr;
+}
+
+function setScore(gIdx, points) {
+  state.data[state.currentRound].scores[gIdx] = points;
+  render();
+}
+
+function drawPlayers(num) {
+  var d = state.data[state.currentRound];
+  if (num > d.remaining.length) return;
+  
+  var shuffled = shuffle(d.remaining);
+  var selected = shuffled.slice(0, num);
+  d.remaining = shuffled.slice(num);
+  d.groups.push(selected);
+  d.scores.push(null);
+  render();
+}
+
+function drawRandomAmount() {
+  var d = state.data[state.currentRound];
+  var max = d.remaining.length;
+  if (max === 0) return;
+  
+  var num = 1;
+  if (max === 1) {
+    num = 1;
+  } else if (max === 2) {
+    num = Math.random() < 0.5 ? 1 : 2;
+  } else {
+    if (Math.random() < 0.10) {
+      num = 1;
+    } else {
+      num = Math.floor(Math.random() * (max - 1)) + 2;
+    }
+  }
+  drawPlayers(num);
+}
+
+// 手動モード：選択した人でグループ作成
+function createGroupFromSelected() {
+  if (state.selected.length === 0) return;
+  var d = state.data[state.currentRound];
+  
+  // 選択された人を remaining から削除して groups に追加
+  var group = state.selected.slice();
+  d.groups.push(group);
+  d.scores.push(null);
+  
+  d.remaining = d.remaining.filter(function(p) {
+    return state.selected.indexOf(p) === -1;
+  });
+  
+  state.selected = [];
+  render();
+}
+
+function toggleSelect(player) {
+  var idx = state.selected.indexOf(player);
+  if (idx === -1) {
+    state.selected.push(player);
+  } else {
+    state.selected.splice(idx, 1);
+  }
+  render();
+}
+
+// モード選択
+document.querySelectorAll('.mode-btn').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.mode-btn').forEach(function(b) {
+      b.classList.remove('active');
+    });
+    btn.classList.add('active');
+    state.mode = btn.getAttribute('data-mode');
+  });
+});
+
+$('startBtn').onclick = function() {
+  var text = $('playersInput').value.trim();
+  var rawPlayers = text.split('\n');
+  var players = [];
+  
+  for (var i = 0; i < rawPlayers.length; i++) {
+    var p = rawPlayers[i].trim();
+    if (p && players.indexOf(p) === -1) {
+      players.push(p);
+    }
+  }
+  
+  var rounds = parseInt($('roundInput').value, 10) || 3;
+  if (players.length < 2) {
+    $('message').textContent = '2人以上入力してください';
+    return;
+  }
+  if (rounds < 1) {
+    $('message').textContent = 'ラウンド数は1以上に設定してください';
+    return;
+  }
+  
+  state.players = players;
+  state.currentRound = 1;
+  state.maxRound = rounds;
+  state.data = {};
+  state.selected = [];
+  
+  for (var r = 1; r <= state.maxRound; r++) {
+    initRound(r);
+  }
+  
+  $('setup').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  $('message').textContent = '';
+  render();
+};
+
+function initRound(r) {
+  state.data[r] = {
+    groups: [],
+    scores: [],
+    remaining: state.players.slice()
+  };
+  state.selected = [];
+}
+
+function render() {
+  var totals = {};
+  var details = {};
+  
+  for (var i = 0; i < state.players.length; i++) {
+    var p = state.players[i];
+    totals[p] = 0;
+    details[p] = [];
+  }
+
+  for (var r = 1; r <= state.maxRound; r++) {
+    var d = state.data[r];
+    if (!d) continue;
+    for (var gIdx = 0; gIdx < d.groups.length; gIdx++) {
+      var g = d.groups[gIdx];
+      var pts = d.scores[gIdx];
+      if (pts) {
+        for (var pIdx = 0; pIdx < g.length; pIdx++) {
+          var player = g[pIdx];
+          totals[player] += pts;
+          details[player].push('R' + r + ':' + pts);
+        }
+      }
+    }
+  }
+
+  var sorted = state.players.slice().sort(function(a, b) {
+    return totals[b] - totals[a];
+  });
+  
+  var rankingHtml = '';
+  for (var i = 0; i < sorted.length; i++) {
+    var p = sorted[i];
+    var isTop = (i === 0 && totals[p] > 0);
+    rankingHtml += '<div class="rank-item ' + (isTop ? 'top1' : '') + '">' +
+      '<div><strong>' + (i + 1) + '. ' + p + '</strong><br>' +
+      '<small style="color:#94a3b8">' + (details[p].join(' / ') || 'まだなし') + '</small></div>' +
+      '<div style="font-size:1.4rem; font-weight:bold; color:#38bdf8">' + totals[p] + '</div>' +
+    '</div>';
+  }
+  $('ranking').innerHTML = rankingHtml;
+
+  var currentD = state.data[state.currentRound];
+  $('roundTitle').textContent = 'ラウンド ' + state.currentRound + ' / 全' + state.maxRound + 'ラウンド' +
+    (state.mode === 'manual' ? '（手動モード）' : '');
+
+  // グループ表示
+  var ghtml = '';
+  for (var i = 0; i < currentD.groups.length; i++) {
+    var g = currentD.groups[i];
+    var sc = currentD.scores[i];
+    var btns = '';
+    for (var s = 1; s <= 5; s++) {
+      var activeClass = (sc === s ? 'active' : '');
+      btns += '<button class="score-btn ' + activeClass + '" data-action="score" data-gidx="' + i + '" data-points="' + s + '">' + s + '</button>';
+    }
+    
+    var tags = '';
+    for (var t = 0; t < g.length; t++) {
+      tags += '<span class="player-tag">' + g[t] + '</span>';
+    }
+    
+    ghtml += '<div class="group">' +
+      '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">' +
+        '<strong>シーン' + (i + 1) + '（' + g.length + '人）</strong>' +
+        '<span style="margin-left:auto; font-weight:bold; color:' + (sc ? '#4ade80' : '#94a3b8') + '">' + (sc ? sc + '点' : '点数を選択') + '</span>' +
+      '</div>' +
+      '<div>' + tags + '</div>' +
+      '<div class="score-btn-group">' + btns + '</div>' +
+    '</div>';
+  }
+  $('groupsArea').innerHTML = ghtml;
+
+  // 残りプレイヤー表示
+  if (currentD.remaining.length === 0) {
+    $('remainingText').innerHTML = '<strong style="color:#4ade80; display:block; text-align:center; padding:10px;">🎉 全員の選出が完了しました！</strong>';
+    $('drawControls').style.display = 'none';
+  } else {
+    var remTags = '';
+    for (var t = 0; t < currentD.remaining.length; t++) {
+      var player = currentD.remaining[t];
+      var isSelected = state.selected.indexOf(player) !== -1;
+      if (state.mode === 'manual') {
+        remTags += '<span class="player-tag selectable ' + (isSelected ? 'selected' : '') + '" data-action="toggle" data-player="' + player + '">' + player + '</span>';
+      } else {
+        remTags += '<span class="player-tag">' + player + '</span>';
+      }
+    }
+    $('remainingText').innerHTML = '残り <strong>' + currentD.remaining.length + '人</strong>：<br><div style="margin-top:6px;">' + remTags + '</div>';
+    $('drawControls').style.display = 'block';
+    
+    if (state.mode === 'draw') {
+      $('drawModeControls').classList.remove('hidden');
+      $('manualModeControls').classList.add('hidden');
+      
+      var btnHtml = '';
+      for (var i = 1; i <= currentD.remaining.length; i++) {
+        btnHtml += '<button class="draw-single-btn" data-action="draw" data-num="' + i + '">' + i + '人</button>';
+      }
+      btnHtml += '<button class="draw-random-btn" data-action="draw-random">🎲 おまかせ選出</button>';
+      $('drawButtonsArea').innerHTML = btnHtml;
+    } else {
+      $('drawModeControls').classList.add('hidden');
+      $('manualModeControls').classList.remove('hidden');
+      
+      $('selectedInfo').textContent = '選択中: ' + state.selected.length + '人';
+      $('createGroupBtn').disabled = state.selected.length === 0;
+    }
+  }
+
+  // スコアチェック
+  var allScored = currentD.groups.length > 0 && currentD.remaining.length === 0;
+  if (allScored) {
+    for (var s = 0; s < currentD.scores.length; s++) {
+      if (!currentD.scores[s]) {
+        allScored = false;
+        break;
+      }
+    }
+  }
+  
+  if (state.currentRound < state.maxRound) {
+    $('nextBtn').classList.remove('hidden');
+    $('nextBtn').disabled = !allScored;
+    $('addBtn').classList.add('hidden');
+  } else {
+    $('nextBtn').classList.add('hidden');
+    $('addBtn').classList.remove('hidden');
+    $('addBtn').disabled = !allScored;
+  }
+}
+
+// イベントデリゲーション
+document.addEventListener('click', function(e) {
+  var target = e.target.closest('button, .player-tag.selectable');
+  if (!target) return;
+
+  var action = target.getAttribute('data-action');
+  if (!action) return;
+
+  e.preventDefault();
+
+  if (action === 'score') {
+    var gIdx = parseInt(target.getAttribute('data-gidx'), 10);
+    var points = parseInt(target.getAttribute('data-points'), 10);
+    setScore(gIdx, points);
+  } else if (action === 'draw') {
+    var num = parseInt(target.getAttribute('data-num'), 10);
+    drawPlayers(num);
+  } else if (action === 'draw-random') {
+    drawRandomAmount();
+  } else if (action === 'toggle') {
+    var player = target.getAttribute('data-player');
+    toggleSelect(player);
+  }
+});
+
+$('createGroupBtn').onclick = function() {
+  createGroupFromSelected();
+};
+
+$('nextBtn').onclick = function() {
+  if (state.currentRound < state.maxRound) {
+    state.currentRound++;
+    state.selected = [];
+    render();
+  }
+};
+
+$('addBtn').onclick = function() {
+  state.maxRound++;
+  state.currentRound = state.maxRound;
+  initRound(state.currentRound);
+  render();
+};
+
+$('regenBtn').onclick = function() {
+  if (confirm('このラウンドをリセットしますか？')) {
+    initRound(state.currentRound);
+    render();
+  }
+};
+</script>
+</body>
+</html>
