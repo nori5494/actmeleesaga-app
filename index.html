@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>アクサガ用アプリ</title>
+<title>アクサガ用アプリver2</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f1f5f9; padding: 16px; max-width: 600px; margin: 0 auto; -webkit-tap-highlight-color: transparent; }
@@ -27,6 +27,8 @@
   button:disabled { background: #475569 !important; color: #94a3b8 !important; cursor: not-allowed; opacity: 0.6; }
   button.secondary { background: #64748b; color: white; }
   button.success { background: #4ade80; color: #0f172a; }
+  button.danger { background: #f87171; color: #0f172a; }
+  button.bell { background: #fbbf24; color: #0f172a; font-size: 15px; padding: 12px 14px; }
   
   .btn-block { width: 100%; display: flex; margin-bottom: 8px; }
   .draw-btn-container { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
@@ -43,30 +45,65 @@
   .rank-item { background: #334155; border-radius: 12px; padding: 14px; margin: 8px 0; display: flex; justify-content: space-between; align-items: center; }
   .top1 { border: 2px solid #fbbf24; background: #1e293b; }
 
-  /* モード選択 */
-  .mode-options { display: flex; gap: 10px; margin-bottom: 20px; }
+  /* モード選択（タイトルが変に改行しないように） */
+  .mode-options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
   .mode-btn {
-    flex: 1; background: #334155; color: #e2e8f0; border: 2px solid #475569;
-    border-radius: 12px; padding: 14px 8px; font-size: 14px; font-weight: bold;
-    text-align: center; cursor: pointer; transition: all 0.15s;
+    display: block;
+    width: 100%;
+    background: #334155; color: #e2e8f0; border: 2px solid #475569;
+    border-radius: 12px; padding: 14px 16px; font-size: 15px; font-weight: bold;
+    text-align: left; cursor: pointer; transition: all 0.15s;
+    white-space: normal;
   }
   .mode-btn.active { background: #0ea5e9; border-color: #38bdf8; color: #0f172a; }
-  .mode-btn small { display: block; font-size: 11px; font-weight: normal; margin-top: 4px; opacity: 0.85; }
+  .mode-btn .mode-title {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mode-btn small {
+    display: block; font-size: 12px; font-weight: normal;
+    margin-top: 6px; opacity: 0.9; line-height: 1.55;
+    white-space: normal;
+  }
+
+  /* ストップウォッチ（コンパクト） */
+  .sw-header {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 6px;
+  }
+  .sw-header h2 { margin: 0; font-size: 16px; }
+  .screen-elapsed {
+    font-size: 13px; color: #94a3b8; font-variant-numeric: tabular-nums;
+  }
+  .stopwatch-display {
+    font-size: 1.7rem; font-weight: bold; text-align: center;
+    font-variant-numeric: tabular-nums; letter-spacing: 0.5px;
+    color: #38bdf8; margin: 4px 0 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .sw-btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sw-btn-row button { flex: 1; min-width: 0; padding: 12px 8px; font-size: 15px; }
 </style>
 </head>
 <body>
-  <h1>アクサガ用アプリ</h1>
+  <h1>アクサガ用アプリver2</h1>
   <div id="setup" class="card">
     <div style="margin-bottom: 18px;">
       <label>モード選択</label>
       <div class="mode-options">
-        <button type="button" class="mode-btn active" data-mode="draw" id="modeDraw">
-          🎲 くじ引き＋点数
-          <small>自動でグループ選出</small>
+        <button type="button" class="mode-btn" data-mode="draw" id="modeDraw">
+          <span class="mode-title">🎲 くじ引きモード</span>
+          <small>人数ボタンでその人数をランダムに選出します。「おまかせ選出」は人数も自動で決めます。</small>
         </button>
         <button type="button" class="mode-btn" data-mode="manual" id="modeManual">
-          ✍️ 点数入力のみ
-          <small>手動でグループ作成</small>
+          <span class="mode-title">✍️ 手動モード</span>
+          <small>プレイヤー名をタップして選択し、「選択した人でグループ作成」で手動でグループを作ります。</small>
+        </button>
+        <button type="button" class="mode-btn active" data-mode="combined" id="modeCombined">
+          <span class="mode-title">🔀 両方使えるモード（おすすめ）</span>
+          <small>人数指定・おまかせの自動選出と、タップしての手動グループ作成の両方が使えます。</small>
         </button>
       </div>
     </div>
@@ -82,6 +119,20 @@
     <p id="message" style="color:#f87171; margin-top:10px; font-weight:bold; text-align:center;"></p>
   </div>
   <div id="app" class="hidden">
+
+    <div class="card" style="border: 2px solid #475569; padding: 14px 16px;">
+      <div class="sw-header">
+        <h2>⏱ ストップウォッチ</h2>
+        <div class="screen-elapsed">画面経過 <span id="screenElapsed">00:00</span></div>
+      </div>
+      <div id="swDisplay" class="stopwatch-display">00:00.00</div>
+      <div class="sw-btn-row">
+        <button id="swToggleBtn" class="success">スタート</button>
+        <button id="swClearBtn" class="secondary">クリア</button>
+        <button id="bellChingBtn" class="bell">🔔 チーン！</button>
+      </div>
+    </div>
+
     <div class="card">
       <h2>🏆 個人累計点</h2>
       <div id="ranking"></div>
@@ -92,15 +143,10 @@
       <div id="remainingArea" class="card" style="background:#0f172a; border:2px dashed #475569; padding: 14px; margin-top: 16px;">
         <div id="remainingText"></div>
         <div id="drawControls" style="margin-top:12px;">
-          <!-- 通常モード用 -->
-          <div id="drawModeControls">
-            <div style="font-size:14px; color:#94a3b8; margin-bottom:6px;">人数を指定、またはおまかせで選出：</div>
-            <div id="drawButtonsArea" class="draw-btn-container"></div>
-          </div>
-          <!-- 手動モード用 -->
-          <div id="manualModeControls" class="hidden">
-            <div style="font-size:14px; color:#94a3b8; margin-bottom:8px;">プレイヤーをタップして選択 → グループ作成</div>
-            <div id="selectedInfo" style="margin-bottom:10px; font-size:14px; color:#94a3b8;">選択中: 0人</div>
+          <div id="simpleHint" style="font-size:13px; color:#94a3b8; margin-bottom:8px;"></div>
+          <div id="drawButtonsArea" class="draw-btn-container"></div>
+          <div id="manualControls" style="margin-top:12px;">
+            <div id="selectedInfo" style="margin-bottom:8px; font-size:14px; color:#94a3b8;">選択中: 0人</div>
             <button id="createGroupBtn" class="success" style="width:100%;" disabled>選択した人でグループ作成</button>
           </div>
         </div>
@@ -121,9 +167,19 @@ var state = {
   currentRound: 1,
   maxRound: 3,
   data: {},
-  mode: 'draw',          // 'draw' or 'manual'
-  selected: []           // 手動モード用 選択中プレイヤー
+  mode: 'combined',
+  selected: []
 };
+
+var sw = {
+  running: false,
+  startTime: 0,
+  elapsed: 0,
+  rafId: null
+};
+
+var screenStartTime = 0;
+var screenRafId = null;
 
 function $(id) {
   return document.getElementById(id);
@@ -140,6 +196,134 @@ function shuffle(array) {
   return arr;
 }
 
+var audioCtx = null;
+
+function ensureAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+  return audioCtx;
+}
+
+function playPartial(freq, duration, volume, when) {
+  var ctx = ensureAudio();
+  var osc = ctx.createOscillator();
+  var gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0, when);
+  gain.gain.linearRampToValueAtTime(volume, when + 0.006);
+  gain.gain.exponentialRampToValueAtTime(0.001, when + duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(when);
+  osc.stop(when + duration + 0.05);
+}
+
+// チーン！（880Hz・澄んだ感じ）
+function playChing() {
+  var ctx = ensureAudio();
+  var now = ctx.currentTime;
+  // 基音を強め、倍音は控えめにして澄んだ響きに
+  var partials = [
+    { f: 880,   v: 0.48, d: 2.4 },
+    { f: 1760,  v: 0.16, d: 1.5 },
+    { f: 2640,  v: 0.06, d: 0.9 },
+    { f: 3520,  v: 0.03, d: 0.5 }
+  ];
+  for (var i = 0; i < partials.length; i++) {
+    var p = partials[i];
+    playPartial(p.f, p.d, p.v, now);
+  }
+}
+
+function formatTime(ms) {
+  var totalCs = Math.floor(ms / 10);
+  var cs = totalCs % 100;
+  var totalSec = Math.floor(totalCs / 100);
+  var sec = totalSec % 60;
+  var min = Math.floor(totalSec / 60);
+  return (
+    String(min).padStart(2, '0') + ':' +
+    String(sec).padStart(2, '0') + '.' +
+    String(cs).padStart(2, '0')
+  );
+}
+
+function formatTimeSec(ms) {
+  var totalSec = Math.floor(ms / 1000);
+  var sec = totalSec % 60;
+  var min = Math.floor(totalSec / 60);
+  return String(min).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+}
+
+function updateSwDisplay() {
+  var now = performance.now();
+  var current = sw.elapsed + (sw.running ? (now - sw.startTime) : 0);
+  $('swDisplay').textContent = formatTime(current);
+  if (sw.running) {
+    sw.rafId = requestAnimationFrame(updateSwDisplay);
+  }
+}
+
+function toggleStopwatch() {
+  if (sw.running) {
+    sw.elapsed += performance.now() - sw.startTime;
+    sw.running = false;
+    if (sw.rafId) cancelAnimationFrame(sw.rafId);
+    $('swToggleBtn').textContent = 'スタート';
+    $('swToggleBtn').classList.remove('danger');
+    $('swToggleBtn').classList.add('success');
+  } else {
+    sw.startTime = performance.now();
+    sw.running = true;
+    $('swToggleBtn').textContent = 'ストップ';
+    $('swToggleBtn').classList.remove('success');
+    $('swToggleBtn').classList.add('danger');
+    updateSwDisplay();
+  }
+}
+
+function clearStopwatch() {
+  if (sw.running) {
+    sw.running = false;
+    if (sw.rafId) cancelAnimationFrame(sw.rafId);
+  }
+  sw.elapsed = 0;
+  sw.startTime = 0;
+  $('swDisplay').textContent = '00:00.00';
+  $('swToggleBtn').textContent = 'スタート';
+  $('swToggleBtn').classList.remove('danger');
+  $('swToggleBtn').classList.add('success');
+}
+
+function updateScreenElapsed() {
+  if (!screenStartTime) return;
+  var elapsed = performance.now() - screenStartTime;
+  $('screenElapsed').textContent = formatTimeSec(elapsed);
+  screenRafId = requestAnimationFrame(updateScreenElapsed);
+}
+
+function startScreenTimer() {
+  screenStartTime = performance.now();
+  if (screenRafId) cancelAnimationFrame(screenRafId);
+  updateScreenElapsed();
+}
+
+$('swToggleBtn').onclick = function() {
+  ensureAudio();
+  toggleStopwatch();
+};
+$('swClearBtn').onclick = function() {
+  clearStopwatch();
+};
+$('bellChingBtn').onclick = function() {
+  playChing();
+};
+
 function setScore(gIdx, points) {
   state.data[state.currentRound].scores[gIdx] = points;
   render();
@@ -154,6 +338,7 @@ function drawPlayers(num) {
   d.remaining = shuffled.slice(num);
   d.groups.push(selected);
   d.scores.push(null);
+  state.selected = [];
   render();
 }
 
@@ -177,12 +362,10 @@ function drawRandomAmount() {
   drawPlayers(num);
 }
 
-// 手動モード：選択した人でグループ作成
 function createGroupFromSelected() {
   if (state.selected.length === 0) return;
   var d = state.data[state.currentRound];
   
-  // 選択された人を remaining から削除して groups に追加
   var group = state.selected.slice();
   d.groups.push(group);
   d.scores.push(null);
@@ -205,7 +388,6 @@ function toggleSelect(player) {
   render();
 }
 
-// モード選択
 document.querySelectorAll('.mode-btn').forEach(function(btn) {
   btn.addEventListener('click', function() {
     document.querySelectorAll('.mode-btn').forEach(function(b) {
@@ -251,6 +433,8 @@ $('startBtn').onclick = function() {
   $('setup').classList.add('hidden');
   $('app').classList.remove('hidden');
   $('message').textContent = '';
+  clearStopwatch();
+  startScreenTimer();
   render();
 };
 
@@ -306,10 +490,12 @@ function render() {
   $('ranking').innerHTML = rankingHtml;
 
   var currentD = state.data[state.currentRound];
-  $('roundTitle').textContent = 'ラウンド ' + state.currentRound + ' / 全' + state.maxRound + 'ラウンド' +
-    (state.mode === 'manual' ? '（手動モード）' : '');
+  var modeLabel = '';
+  if (state.mode === 'draw') modeLabel = '（くじ引き）';
+  else if (state.mode === 'manual') modeLabel = '（手動）';
+  else modeLabel = '（両方）';
+  $('roundTitle').textContent = 'ラウンド ' + state.currentRound + ' / 全' + state.maxRound + 'ラウンド' + modeLabel;
 
-  // グループ表示
   var ghtml = '';
   for (var i = 0; i < currentD.groups.length; i++) {
     var g = currentD.groups[i];
@@ -336,16 +522,18 @@ function render() {
   }
   $('groupsArea').innerHTML = ghtml;
 
-  // 残りプレイヤー表示
   if (currentD.remaining.length === 0) {
     $('remainingText').innerHTML = '<strong style="color:#4ade80; display:block; text-align:center; padding:10px;">🎉 全員の選出が完了しました！</strong>';
     $('drawControls').style.display = 'none';
   } else {
+    var canSelect = (state.mode === 'manual' || state.mode === 'combined');
+    var canDraw = (state.mode === 'draw' || state.mode === 'combined');
+
     var remTags = '';
     for (var t = 0; t < currentD.remaining.length; t++) {
       var player = currentD.remaining[t];
       var isSelected = state.selected.indexOf(player) !== -1;
-      if (state.mode === 'manual') {
+      if (canSelect) {
         remTags += '<span class="player-tag selectable ' + (isSelected ? 'selected' : '') + '" data-action="toggle" data-player="' + player + '">' + player + '</span>';
       } else {
         remTags += '<span class="player-tag">' + player + '</span>';
@@ -353,11 +541,17 @@ function render() {
     }
     $('remainingText').innerHTML = '残り <strong>' + currentD.remaining.length + '人</strong>：<br><div style="margin-top:6px;">' + remTags + '</div>';
     $('drawControls').style.display = 'block';
-    
+
     if (state.mode === 'draw') {
-      $('drawModeControls').classList.remove('hidden');
-      $('manualModeControls').classList.add('hidden');
-      
+      $('simpleHint').textContent = '人数を指定、またはおまかせで選出';
+    } else if (state.mode === 'manual') {
+      $('simpleHint').textContent = 'プレイヤーをタップして選択 → グループ作成';
+    } else {
+      $('simpleHint').textContent = '人数指定／おまかせ、またはタップで選択してグループ作成';
+    }
+
+    if (canDraw) {
+      $('drawButtonsArea').style.display = 'flex';
       var btnHtml = '';
       for (var i = 1; i <= currentD.remaining.length; i++) {
         btnHtml += '<button class="draw-single-btn" data-action="draw" data-num="' + i + '">' + i + '人</button>';
@@ -365,15 +559,19 @@ function render() {
       btnHtml += '<button class="draw-random-btn" data-action="draw-random">🎲 おまかせ選出</button>';
       $('drawButtonsArea').innerHTML = btnHtml;
     } else {
-      $('drawModeControls').classList.add('hidden');
-      $('manualModeControls').classList.remove('hidden');
-      
+      $('drawButtonsArea').style.display = 'none';
+      $('drawButtonsArea').innerHTML = '';
+    }
+
+    if (canSelect) {
+      $('manualControls').style.display = 'block';
       $('selectedInfo').textContent = '選択中: ' + state.selected.length + '人';
       $('createGroupBtn').disabled = state.selected.length === 0;
+    } else {
+      $('manualControls').style.display = 'none';
     }
   }
 
-  // スコアチェック
   var allScored = currentD.groups.length > 0 && currentD.remaining.length === 0;
   if (allScored) {
     for (var s = 0; s < currentD.scores.length; s++) {
@@ -395,7 +593,6 @@ function render() {
   }
 }
 
-// イベントデリゲーション
 document.addEventListener('click', function(e) {
   var target = e.target.closest('button, .player-tag.selectable');
   if (!target) return;
