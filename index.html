@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>アクサガ用アプリver2</title>
+<title>アクサガ用アプリ Ver3</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f1f5f9; padding: 16px; max-width: 600px; margin: 0 auto; -webkit-tap-highlight-color: transparent; }
@@ -28,7 +28,8 @@
   button.secondary { background: #64748b; color: white; }
   button.success { background: #4ade80; color: #0f172a; }
   button.danger { background: #f87171; color: #0f172a; }
-  button.bell { background: #fbbf24; color: #0f172a; font-size: 15px; padding: 12px 14px; }
+  button.bell { background: #fbbf24; color: #0f172a; font-size: 15px; padding: 12px 14px; white-space: nowrap; }
+  button.drum { background: #a78bfa; color: #0f172a; font-size: 15px; padding: 12px 14px; white-space: nowrap; }
   
   .btn-block { width: 100%; display: flex; margin-bottom: 8px; }
   .draw-btn-container { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
@@ -45,7 +46,6 @@
   .rank-item { background: #334155; border-radius: 12px; padding: 14px; margin: 8px 0; display: flex; justify-content: space-between; align-items: center; }
   .top1 { border: 2px solid #fbbf24; background: #1e293b; }
 
-  /* モード選択（タイトルが変に改行しないように） */
   .mode-options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
   .mode-btn {
     display: block;
@@ -64,11 +64,12 @@
   }
   .mode-btn small {
     display: block; font-size: 12px; font-weight: normal;
-    margin-top: 6px; opacity: 0.9; line-height: 1.55;
-    white-space: normal;
+    margin-top: 6px; opacity: 0.9; line-height: 1.4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  /* ストップウォッチ（コンパクト） */
   .sw-header {
     display: flex; justify-content: space-between; align-items: baseline;
     margin-bottom: 6px;
@@ -83,27 +84,53 @@
     color: #38bdf8; margin: 4px 0 10px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   }
-  .sw-btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
-  .sw-btn-row button { flex: 1; min-width: 0; padding: 12px 8px; font-size: 15px; }
+  .sw-btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-start;
+  }
+  .sw-btn-row button {
+    flex: 0 0 auto;
+    padding: 12px 14px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  .volume-row {
+    display: flex; align-items: center; gap: 12px; margin-top: 14px;
+    padding-top: 12px; border-top: 1px solid #334155;
+  }
+  .volume-row label { margin: 0; font-size: 14px; white-space: nowrap; }
+  .volume-slider {
+    flex: 1; -webkit-appearance: none; appearance: none;
+    height: 8px; border-radius: 4px; background: #475569; outline: none;
+  }
+  .volume-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: #38bdf8; cursor: pointer;
+  }
+  .volume-value { font-size: 14px; color: #94a3b8; min-width: 40px; text-align: right; }
 </style>
 </head>
 <body>
-  <h1>アクサガ用アプリver2</h1>
+  <h1>アクサガ用アプリ <small style="font-size:14px;color:#94a3b8;">Ver3</small></h1>
   <div id="setup" class="card">
     <div style="margin-bottom: 18px;">
       <label>モード選択</label>
       <div class="mode-options">
         <button type="button" class="mode-btn" data-mode="draw" id="modeDraw">
           <span class="mode-title">🎲 くじ引きモード</span>
-          <small>人数ボタンでその人数をランダムに選出します。「おまかせ選出」は人数も自動で決めます。</small>
+          <small>人数ボタンでその人数をランダム選出。「おまかせ選出」は人数も自動決定</small>
         </button>
         <button type="button" class="mode-btn" data-mode="manual" id="modeManual">
           <span class="mode-title">✍️ 手動モード</span>
-          <small>プレイヤー名をタップして選択し、「選択した人でグループ作成」で手動でグループを作ります。</small>
+          <small>プレイヤーをタップして選択し、「選択した人でグループ作成」で手動作成</small>
         </button>
         <button type="button" class="mode-btn active" data-mode="combined" id="modeCombined">
           <span class="mode-title">🔀 両方使えるモード（おすすめ）</span>
-          <small>人数指定・おまかせの自動選出と、タップしての手動グループ作成の両方が使えます。</small>
+          <small>人数指定・おまかせの自動選出と、タップでの手動グループ作成の両方が可能</small>
         </button>
       </div>
     </div>
@@ -120,6 +147,11 @@
   </div>
   <div id="app" class="hidden">
 
+    <div class="card">
+      <h2>🏆 個人累計点</h2>
+      <div id="ranking"></div>
+    </div>
+
     <div class="card" style="border: 2px solid #475569; padding: 14px 16px;">
       <div class="sw-header">
         <h2>⏱ ストップウォッチ</h2>
@@ -130,13 +162,16 @@
         <button id="swToggleBtn" class="success">スタート</button>
         <button id="swClearBtn" class="secondary">クリア</button>
         <button id="bellChingBtn" class="bell">🔔 チーン！</button>
+        <button id="drumRollBtn" class="drum">🥁 ドラムロール</button>
+      </div>
+
+      <div class="volume-row">
+        <label for="volumeSlider">🔊 音量</label>
+        <input type="range" id="volumeSlider" class="volume-slider" min="0" max="100" value="85">
+        <span id="volumeValue" class="volume-value">85%</span>
       </div>
     </div>
 
-    <div class="card">
-      <h2>🏆 個人累計点</h2>
-      <div id="ranking"></div>
-    </div>
     <div class="card">
       <h2 id="roundTitle">ラウンド 1</h2>
       <div id="groupsArea"></div>
@@ -181,6 +216,8 @@ var sw = {
 var screenStartTime = 0;
 var screenRafId = null;
 
+var masterVolume = 0.85;
+
 function $(id) {
   return document.getElementById(id);
 }
@@ -197,6 +234,8 @@ function shuffle(array) {
 }
 
 var audioCtx = null;
+var isDrumRolling = false;
+var drumRollIntervalId = null;
 
 function ensureAudio() {
   if (!audioCtx) {
@@ -214,8 +253,9 @@ function playPartial(freq, duration, volume, when) {
   var gain = ctx.createGain();
   osc.type = 'sine';
   osc.frequency.value = freq;
+  var vol = volume * masterVolume;
   gain.gain.setValueAtTime(0, when);
-  gain.gain.linearRampToValueAtTime(volume, when + 0.006);
+  gain.gain.linearRampToValueAtTime(vol, when + 0.006);
   gain.gain.exponentialRampToValueAtTime(0.001, when + duration);
   osc.connect(gain);
   gain.connect(ctx.destination);
@@ -223,21 +263,143 @@ function playPartial(freq, duration, volume, when) {
   osc.stop(when + duration + 0.05);
 }
 
-// チーン！（880Hz・澄んだ感じ）
 function playChing() {
   var ctx = ensureAudio();
   var now = ctx.currentTime;
-  // 基音を強め、倍音は控えめにして澄んだ響きに
   var partials = [
-    { f: 880,   v: 0.48, d: 2.4 },
-    { f: 1760,  v: 0.16, d: 1.5 },
-    { f: 2640,  v: 0.06, d: 0.9 },
-    { f: 3520,  v: 0.03, d: 0.5 }
+    { f: 880,   v: 0.55, d: 2.4 },
+    { f: 1760,  v: 0.18, d: 1.5 },
+    { f: 2640,  v: 0.07, d: 0.9 },
+    { f: 3520,  v: 0.04, d: 0.5 }
   ];
   for (var i = 0; i < partials.length; i++) {
     var p = partials[i];
     playPartial(p.f, p.d, p.v, now);
   }
+}
+
+function createNoiseBuffer(duration) {
+  var ctx = ensureAudio();
+  var sampleRate = ctx.sampleRate;
+  var length = Math.floor(sampleRate * duration);
+  var buffer = ctx.createBuffer(1, length, sampleRate);
+  var data = buffer.getChannelData(0);
+  for (var i = 0; i < length; i++) {
+    data[i] = Math.random() * 2 - 1;
+  }
+  return buffer;
+}
+
+// より厚みのある重厚スネア
+function playSnareHit(when, volume) {
+  var ctx = ensureAudio();
+  var buffer = createNoiseBuffer(0.22);
+  var source = ctx.createBufferSource();
+  source.buffer = buffer;
+
+  // 中低域を強調
+  var filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.value = 750;
+  filter.Q.value = 0.7;
+
+  var gain = ctx.createGain();
+  var vol = volume * masterVolume;
+  gain.gain.setValueAtTime(vol * 1.15, when);
+  gain.gain.exponentialRampToValueAtTime(0.001, when + 0.16);
+
+  source.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+
+  // 低音トーンで厚みを追加
+  var osc = ctx.createOscillator();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(95, when);
+  osc.frequency.exponentialRampToValueAtTime(55, when + 0.1);
+  var oscGain = ctx.createGain();
+  oscGain.gain.setValueAtTime(vol * 0.65, when);
+  oscGain.gain.exponentialRampToValueAtTime(0.001, when + 0.12);
+  osc.connect(oscGain);
+  oscGain.connect(ctx.destination);
+
+  // もう少し低めの層も重ねる
+  var osc2 = ctx.createOscillator();
+  osc2.type = 'sine';
+  osc2.frequency.value = 60;
+  var osc2Gain = ctx.createGain();
+  osc2Gain.gain.setValueAtTime(vol * 0.35, when);
+  osc2Gain.gain.exponentialRampToValueAtTime(0.001, when + 0.09);
+  osc2.connect(osc2Gain);
+  osc2Gain.connect(ctx.destination);
+
+  source.start(when);
+  source.stop(when + 0.22);
+  osc.start(when);
+  osc.stop(when + 0.13);
+  osc2.start(when);
+  osc2.stop(when + 0.1);
+}
+
+function playCymbal(when) {
+  var ctx = ensureAudio();
+  var buffer = createNoiseBuffer(2.2);
+  var source = ctx.createBufferSource();
+  source.buffer = buffer;
+
+  var filter = ctx.createBiquadFilter();
+  filter.type = 'highpass';
+  filter.frequency.value = 2000;
+  filter.Q.value = 0.5;
+
+  var gain = ctx.createGain();
+  var vol = 0.85 * masterVolume;
+  gain.gain.setValueAtTime(0, when);
+  gain.gain.linearRampToValueAtTime(vol, when + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.001, when + 1.9);
+
+  source.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+
+  source.start(when);
+  source.stop(when + 2.2);
+}
+
+function startDrumRoll() {
+  if (isDrumRolling) return;
+  isDrumRolling = true;
+  ensureAudio();
+
+  var btn = $('drumRollBtn');
+  btn.textContent = '🥁 ロール中...';
+  btn.classList.add('danger');
+  btn.classList.remove('drum');
+
+  playSnareHit(audioCtx.currentTime, 0.62);
+
+  drumRollIntervalId = setInterval(function() {
+    if (!isDrumRolling) return;
+    playSnareHit(audioCtx.currentTime, 0.62);
+  }, 55);
+}
+
+function stopDrumRoll() {
+  if (!isDrumRolling) return;
+  isDrumRolling = false;
+
+  if (drumRollIntervalId) {
+    clearInterval(drumRollIntervalId);
+    drumRollIntervalId = null;
+  }
+
+  var ctx = ensureAudio();
+  playCymbal(ctx.currentTime);
+
+  var btn = $('drumRollBtn');
+  btn.textContent = '🥁 ドラムロール';
+  btn.classList.remove('danger');
+  btn.classList.add('drum');
 }
 
 function formatTime(ms) {
@@ -313,6 +475,11 @@ function startScreenTimer() {
   updateScreenElapsed();
 }
 
+$('volumeSlider').oninput = function() {
+  masterVolume = this.value / 100;
+  $('volumeValue').textContent = this.value + '%';
+};
+
 $('swToggleBtn').onclick = function() {
   ensureAudio();
   toggleStopwatch();
@@ -323,6 +490,35 @@ $('swClearBtn').onclick = function() {
 $('bellChingBtn').onclick = function() {
   playChing();
 };
+
+(function() {
+  var btn = $('drumRollBtn');
+  var pressed = false;
+
+  function onDown(e) {
+    e.preventDefault();
+    if (pressed) return;
+    pressed = true;
+    startDrumRoll();
+  }
+  function onUp(e) {
+    if (!pressed) return;
+    pressed = false;
+    stopDrumRoll();
+  }
+
+  btn.addEventListener('mousedown', onDown);
+  document.addEventListener('mouseup', onUp);
+  btn.addEventListener('touchstart', onDown, { passive: false });
+  document.addEventListener('touchend', onUp);
+  document.addEventListener('touchcancel', onUp);
+  btn.addEventListener('mouseleave', function() {
+    if (pressed) {
+      pressed = false;
+      stopDrumRoll();
+    }
+  });
+})();
 
 function setScore(gIdx, points) {
   state.data[state.currentRound].scores[gIdx] = points;
@@ -467,7 +663,7 @@ function render() {
         for (var pIdx = 0; pIdx < g.length; pIdx++) {
           var player = g[pIdx];
           totals[player] += pts;
-          details[player].push('R' + r + ':' + pts);
+          details[player].push(r + 'ラウンド：' + pts + '点');
         }
       }
     }
@@ -483,8 +679,8 @@ function render() {
     var isTop = (i === 0 && totals[p] > 0);
     rankingHtml += '<div class="rank-item ' + (isTop ? 'top1' : '') + '">' +
       '<div><strong>' + (i + 1) + '. ' + p + '</strong><br>' +
-      '<small style="color:#94a3b8">' + (details[p].join(' / ') || 'まだなし') + '</small></div>' +
-      '<div style="font-size:1.4rem; font-weight:bold; color:#38bdf8">' + totals[p] + '</div>' +
+      '<small style="color:#94a3b8">' + (details[p].join('、') || 'まだなし') + '</small></div>' +
+      '<div style="font-size:1.15rem; font-weight:bold; color:#38bdf8; white-space:nowrap;">計：' + totals[p] + '点</div>' +
     '</div>';
   }
   $('ranking').innerHTML = rankingHtml;
