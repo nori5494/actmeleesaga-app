@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>アクサガ用アプリ Ver3</title>
+<title>アクサガ用アプリ Ver4</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f1f5f9; padding: 16px; max-width: 600px; margin: 0 auto; -webkit-tap-highlight-color: transparent; }
@@ -115,22 +115,18 @@
 </style>
 </head>
 <body>
-  <h1>アクサガ用アプリ <small style="font-size:14px;color:#94a3b8;">Ver3</small></h1>
+  <h1>アクサガ用アプリ <small style="font-size:14px;color:#94a3b8;">Ver4</small></h1>
   <div id="setup" class="card">
     <div style="margin-bottom: 18px;">
       <label>モード選択</label>
       <div class="mode-options">
-        <button type="button" class="mode-btn" data-mode="draw" id="modeDraw">
-          <span class="mode-title">🎲 くじ引きモード</span>
-          <small>人数ボタンでその人数をランダム選出。「おまかせ選出」は人数も自動決定</small>
-        </button>
         <button type="button" class="mode-btn" data-mode="manual" id="modeManual">
-          <span class="mode-title">✍️ 手動モード</span>
-          <small>プレイヤーをタップして選択し、「選択した人でグループ作成」で手動作成</small>
+          <span class="mode-title">✍️ 点数計算</span>
+          <small>シンプルにグループ作成と点数記録だけ。余計な機能なしでサクッと使える</small>
         </button>
         <button type="button" class="mode-btn active" data-mode="combined" id="modeCombined">
-          <span class="mode-title">🔀 両方使えるモード（おすすめ）</span>
-          <small>人数指定・おまかせの自動選出と、タップでの手動グループ作成の両方が可能</small>
+          <span class="mode-title">✨ 豪華版（おすすめ）</span>
+          <small>自動選出・手動選択・ストップウォッチ・チーン・ドラムロール全部入り</small>
         </button>
       </div>
     </div>
@@ -152,7 +148,7 @@
       <div id="ranking"></div>
     </div>
 
-    <div class="card" style="border: 2px solid #475569; padding: 14px 16px;">
+    <div id="stopwatchCard" class="card" style="border: 2px solid #475569; padding: 14px 16px;">
       <div class="sw-header">
         <h2>⏱ ストップウォッチ</h2>
         <div class="screen-elapsed">画面経過 <span id="screenElapsed">00:00</span></div>
@@ -290,14 +286,12 @@ function createNoiseBuffer(duration) {
   return buffer;
 }
 
-// より厚みのある重厚スネア
 function playSnareHit(when, volume) {
   var ctx = ensureAudio();
   var buffer = createNoiseBuffer(0.22);
   var source = ctx.createBufferSource();
   source.buffer = buffer;
 
-  // 中低域を強調
   var filter = ctx.createBiquadFilter();
   filter.type = 'bandpass';
   filter.frequency.value = 750;
@@ -312,7 +306,6 @@ function playSnareHit(when, volume) {
   filter.connect(gain);
   gain.connect(ctx.destination);
 
-  // 低音トーンで厚みを追加
   var osc = ctx.createOscillator();
   osc.type = 'triangle';
   osc.frequency.setValueAtTime(95, when);
@@ -323,7 +316,6 @@ function playSnareHit(when, volume) {
   osc.connect(oscGain);
   oscGain.connect(ctx.destination);
 
-  // もう少し低めの層も重ねる
   var osc2 = ctx.createOscillator();
   osc2.type = 'sine';
   osc2.frequency.value = 60;
@@ -630,7 +622,15 @@ $('startBtn').onclick = function() {
   $('app').classList.remove('hidden');
   $('message').textContent = '';
   clearStopwatch();
-  startScreenTimer();
+
+  if (state.mode === 'combined') {
+    $('stopwatchCard').classList.remove('hidden');
+    startScreenTimer();
+  } else {
+    $('stopwatchCard').classList.add('hidden');
+    if (screenRafId) cancelAnimationFrame(screenRafId);
+  }
+
   render();
 };
 
@@ -686,10 +686,7 @@ function render() {
   $('ranking').innerHTML = rankingHtml;
 
   var currentD = state.data[state.currentRound];
-  var modeLabel = '';
-  if (state.mode === 'draw') modeLabel = '（くじ引き）';
-  else if (state.mode === 'manual') modeLabel = '（手動）';
-  else modeLabel = '（両方）';
+  var modeLabel = (state.mode === 'manual') ? '（点数計算）' : '（豪華版）';
   $('roundTitle').textContent = 'ラウンド ' + state.currentRound + ' / 全' + state.maxRound + 'ラウンド' + modeLabel;
 
   var ghtml = '';
@@ -722,8 +719,8 @@ function render() {
     $('remainingText').innerHTML = '<strong style="color:#4ade80; display:block; text-align:center; padding:10px;">🎉 全員の選出が完了しました！</strong>';
     $('drawControls').style.display = 'none';
   } else {
-    var canSelect = (state.mode === 'manual' || state.mode === 'combined');
-    var canDraw = (state.mode === 'draw' || state.mode === 'combined');
+    var canSelect = true;
+    var canDraw = (state.mode === 'combined');
 
     var remTags = '';
     for (var t = 0; t < currentD.remaining.length; t++) {
@@ -738,9 +735,7 @@ function render() {
     $('remainingText').innerHTML = '残り <strong>' + currentD.remaining.length + '人</strong>：<br><div style="margin-top:6px;">' + remTags + '</div>';
     $('drawControls').style.display = 'block';
 
-    if (state.mode === 'draw') {
-      $('simpleHint').textContent = '人数を指定、またはおまかせで選出';
-    } else if (state.mode === 'manual') {
+    if (state.mode === 'manual') {
       $('simpleHint').textContent = 'プレイヤーをタップして選択 → グループ作成';
     } else {
       $('simpleHint').textContent = '人数指定／おまかせ、またはタップで選択してグループ作成';
@@ -759,13 +754,9 @@ function render() {
       $('drawButtonsArea').innerHTML = '';
     }
 
-    if (canSelect) {
-      $('manualControls').style.display = 'block';
-      $('selectedInfo').textContent = '選択中: ' + state.selected.length + '人';
-      $('createGroupBtn').disabled = state.selected.length === 0;
-    } else {
-      $('manualControls').style.display = 'none';
-    }
+    $('manualControls').style.display = 'block';
+    $('selectedInfo').textContent = '選択中: ' + state.selected.length + '人';
+    $('createGroupBtn').disabled = state.selected.length === 0;
   }
 
   var allScored = currentD.groups.length > 0 && currentD.remaining.length === 0;
