@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>アクサガ用アプリ Ver4</title>
+<title>アクサガ用アプリ Ver5</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f1f5f9; padding: 16px; max-width: 600px; margin: 0 auto; -webkit-tap-highlight-color: transparent; }
@@ -115,16 +115,16 @@
 </style>
 </head>
 <body>
-  <h1>アクサガ用アプリ <small style="font-size:14px;color:#94a3b8;">Ver4</small></h1>
+  <h1>アクサガ用アプリ <small style="font-size:14px;color:#94a3b8;">Ver5</small></h1>
   <div id="setup" class="card">
     <div style="margin-bottom: 18px;">
       <label>モード選択</label>
       <div class="mode-options">
-        <button type="button" class="mode-btn" data-mode="manual" id="modeManual">
+        <button type="button" class="mode-btn active" data-mode="manual" id="modeManual">
           <span class="mode-title">✍️ 点数計算</span>
           <small>シンプルにグループ作成と点数記録だけ。余計な機能なしでサクッと使える</small>
         </button>
-        <button type="button" class="mode-btn active" data-mode="combined" id="modeCombined">
+        <button type="button" class="mode-btn" data-mode="combined" id="modeCombined">
           <span class="mode-title">✨ 豪華版（おすすめ）</span>
           <small>自動選出・手動選択・ストップウォッチ・チーン・ドラムロール全部入り</small>
         </button>
@@ -132,11 +132,15 @@
     </div>
     <div style="margin-bottom: 18px;">
       <label for="playersInput">プレイヤー名（1行に1人）</label>
-      <textarea id="playersInput" placeholder="プレイヤー名を1行ずつ入力してください"></textarea>
-    </div>
-    <div style="margin-bottom: 24px;">
-      <label for="roundInput">総ラウンド数</label>
-      <input type="number" id="roundInput" class="input-number" value="3" min="1" max="20">
+            <textarea id="playersInput" placeholder="プレイヤー名を1行ずつ入力してください">あく
+さとる
+たくと
+とーい
+つかぴー
+ななのり
+nori
+ゆうすけ</textarea>
+
     </div>
     <button id="startBtn" class="success btn-block" style="font-size:18px;">スタート！</button>
     <p id="message" style="color:#f87171; margin-top:10px; font-weight:bold; text-align:center;"></p>
@@ -144,9 +148,13 @@
   <div id="app" class="hidden">
 
     <div class="card">
-      <h2>🏆 個人累計点</h2>
+      <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:12px;">
+        <h2 style="margin:0;">🏆 個人累計点</h2>
+        <span id="roundStatus" style="font-size:13px; color:#94a3b8;"></span>
+      </div>
       <div id="ranking"></div>
     </div>
+
 
     <div id="stopwatchCard" class="card" style="border: 2px solid #475569; padding: 14px 16px;">
       <div class="sw-header">
@@ -198,7 +206,7 @@ var state = {
   currentRound: 1,
   maxRound: 3,
   data: {},
-  mode: 'combined',
+  mode: 'manual',
   selected: []
 };
 
@@ -282,7 +290,7 @@ function createNoiseBuffer(duration) {
   var data = buffer.getChannelData(0);
   for (var i = 0; i < length; i++) {
     data[i] = Math.random() * 2 - 1;
-  }
+  }f
   return buffer;
 }
 
@@ -598,25 +606,19 @@ $('startBtn').onclick = function() {
     }
   }
   
-  var rounds = parseInt($('roundInput').value, 10) || 3;
   if (players.length < 2) {
     $('message').textContent = '2人以上入力してください';
-    return;
-  }
-  if (rounds < 1) {
-    $('message').textContent = 'ラウンド数は1以上に設定してください';
     return;
   }
   
   state.players = players;
   state.currentRound = 1;
-  state.maxRound = rounds;
+  state.maxRound = 1;
   state.data = {};
   state.selected = [];
   
-  for (var r = 1; r <= state.maxRound; r++) {
-    initRound(r);
-  }
+  initRound(1);
+
   
   $('setup').classList.add('hidden');
   $('app').classList.remove('hidden');
@@ -687,7 +689,23 @@ function render() {
 
   var currentD = state.data[state.currentRound];
   var modeLabel = (state.mode === 'manual') ? '（点数計算）' : '（豪華版）';
-  $('roundTitle').textContent = 'ラウンド ' + state.currentRound + ' / 全' + state.maxRound + 'ラウンド' + modeLabel;
+  $('roundTitle').textContent = 'ラウンド ' + state.currentRound + modeLabel;
+
+  var isCurrentDone = currentD.groups.length > 0 && currentD.remaining.length === 0;
+  if (isCurrentDone) {
+    for (var chk = 0; chk < currentD.scores.length; chk++) {
+      if (!currentD.scores[chk]) { isCurrentDone = false; break; }
+    }
+  }
+  var doneCount = isCurrentDone ? state.currentRound : (state.currentRound - 1);
+  if (doneCount === 0) {
+    $('roundStatus').textContent = '現在 1ラウンド目';
+  } else if (isCurrentDone) {
+    $('roundStatus').textContent = doneCount + 'ラウンドまで完了（次：' + (doneCount + 1) + 'ラウンド）';
+  } else {
+    $('roundStatus').textContent = doneCount + 'ラウンドまで完了・現在 ' + state.currentRound + 'ラウンド';
+  }
+
 
   var ghtml = '';
   for (var i = 0; i < currentD.groups.length; i++) {
